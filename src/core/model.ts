@@ -49,12 +49,14 @@ const PROVIDER_KEY_ENV: Record<string, string> = {
   deepseek: 'DEEPSEEK_API_KEY',
 }
 
-function buildModel() {
+// Costruisce una config modello per un dato modelId (usa provider/url/key dal .env).
+// Serve per scegliere modelli diversi a runtime (es. agenti dinamici).
+export function makeModel(modelId: string) {
   if (env.LLM_BASE_URL) {
     // Modalita 2: endpoint OpenAI-compatibile (base URL + key espliciti).
     return {
       providerId: env.LLM_PROVIDER,
-      modelId: env.LLM_MODEL,
+      modelId,
       url: env.LLM_BASE_URL,
       apiKey: env.LLM_API_KEY,
     }
@@ -63,7 +65,8 @@ function buildModel() {
   // Mastra legge la chiave dalla env standard del provider: la impostiamo da LLM_API_KEY.
   const keyEnv = PROVIDER_KEY_ENV[env.LLM_PROVIDER] ?? `${env.LLM_PROVIDER.toUpperCase()}_API_KEY`
   process.env[keyEnv] = env.LLM_API_KEY
-  return `${env.LLM_PROVIDER}/${env.LLM_MODEL}`
+  return `${env.LLM_PROVIDER}/${modelId}`
 }
 
-export const model = buildModel()
+// Il modello di default, dal .env.
+export const model = makeModel(env.LLM_MODEL)
