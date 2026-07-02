@@ -1,19 +1,3 @@
-/**
- * LIVELLO 7 - Esporre l'agente via HTTP (per una chat / un frontend).
- *
- * Concetto: finora abbiamo chiamato l'agente dentro uno script. Per collegarlo
- * a una chat web serve esporlo via HTTP. Qui creiamo un endpoint minimale
- * POST /chat che riceve un messaggio e restituisce la risposta dell'agente.
- *
- * In produzione con Mastra NON scrivi questo a mano: il comando `mastra dev`
- * (o `mastra build`) avvia un server che espone automaticamente REST endpoint
- * per ogni agente + una Studio UI di test. Poi colleghi un frontend con il
- * Vercel AI SDK (hook useChat) o assistant-ui. Qui usiamo http "nudo" solo
- * per mostrare il concetto in modo trasparente e senza dipendenze extra.
- *
- * Avvio:  npm run 07     (resta in ascolto su http://localhost:4112)
- * Prova:  curl -s localhost:4112/chat -d '{"message":"Ciao, chi sei?"}'
- */
 import { createServer } from "node:http";
 import { Agent } from "@mastra/core/agent";
 import { model } from "../../core/model";
