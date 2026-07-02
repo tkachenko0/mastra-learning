@@ -18,36 +18,36 @@
  *
  * Nessun default: se manca o e invalida una variabile richiesta, fallisce subito.
  */
-import 'dotenv/config'
-import { z } from 'zod'
+import "dotenv/config";
+import { z } from "zod";
 
 const schema = z.object({
-  LLM_PROVIDER: z.string().min(1, 'obbligatoria (es. anthropic, openai, groq)'),
-  LLM_MODEL: z.string().min(1, 'obbligatoria (es. claude-sonnet-5)'),
-  LLM_API_KEY: z.string().min(1, 'obbligatoria (la chiave del provider)'),
+  LLM_PROVIDER: z.string().min(1, "obbligatoria (es. anthropic, openai, groq)"),
+  LLM_MODEL: z.string().min(1, "obbligatoria (es. claude-sonnet-5)"),
+  LLM_API_KEY: z.string().min(1, "obbligatoria (la chiave del provider)"),
   // Opzionale: se presente si passa in modalita endpoint OpenAI-compatibile.
-  LLM_BASE_URL: z.string().url('deve essere un URL valido').optional(),
-})
+  LLM_BASE_URL: z.string().url("deve essere un URL valido").optional(),
+});
 
-const parsed = schema.safeParse(process.env)
+const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   const dettagli = parsed.error.issues
-    .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
-    .join('\n')
-  throw new Error(`Config .env non valida:\n${dettagli}`)
+    .map((i) => `  - ${i.path.join(".")}: ${i.message}`)
+    .join("\n");
+  throw new Error(`Config .env non valida:\n${dettagli}`);
 }
-const env = parsed.data
+const env = parsed.data;
 
 // Mappa provider -> nome della env var standard che il provider si aspetta.
 const PROVIDER_KEY_ENV: Record<string, string> = {
-  anthropic: 'ANTHROPIC_API_KEY',
-  openai: 'OPENAI_API_KEY',
-  google: 'GOOGLE_GENERATIVE_AI_API_KEY',
-  groq: 'GROQ_API_KEY',
-  mistral: 'MISTRAL_API_KEY',
-  xai: 'XAI_API_KEY',
-  deepseek: 'DEEPSEEK_API_KEY',
-}
+  anthropic: "ANTHROPIC_API_KEY",
+  openai: "OPENAI_API_KEY",
+  google: "GOOGLE_GENERATIVE_AI_API_KEY",
+  groq: "GROQ_API_KEY",
+  mistral: "MISTRAL_API_KEY",
+  xai: "XAI_API_KEY",
+  deepseek: "DEEPSEEK_API_KEY",
+};
 
 // Costruisce una config modello per un dato modelId (usa provider/url/key dal .env).
 // Serve per scegliere modelli diversi a runtime (es. agenti dinamici).
@@ -59,14 +59,15 @@ export function makeModel(modelId: string) {
       modelId,
       url: env.LLM_BASE_URL,
       apiKey: env.LLM_API_KEY,
-    }
+    };
   }
   // Modalita 1: provider nativo. Forma "provider/modello".
   // Mastra legge la chiave dalla env standard del provider: la impostiamo da LLM_API_KEY.
-  const keyEnv = PROVIDER_KEY_ENV[env.LLM_PROVIDER] ?? `${env.LLM_PROVIDER.toUpperCase()}_API_KEY`
-  process.env[keyEnv] = env.LLM_API_KEY
-  return `${env.LLM_PROVIDER}/${modelId}`
+  const keyEnv =
+    PROVIDER_KEY_ENV[env.LLM_PROVIDER] ??
+    `${env.LLM_PROVIDER.toUpperCase()}_API_KEY`;
+  process.env[keyEnv] = env.LLM_API_KEY;
+  return `${env.LLM_PROVIDER}/${modelId}`;
 }
 
-// Il modello di default, dal .env.
-export const model = makeModel(env.LLM_MODEL)
+export const model = makeModel(env.LLM_MODEL);

@@ -11,26 +11,28 @@
  *
  * Avvio:  npm run 12
  */
-import { createClient } from '@libsql/client'
-import { localPath } from '../../core/paths'
-import { Agent } from '@mastra/core/agent'
-import { createTool } from '@mastra/core/tools'
-import { RequestContext } from '@mastra/core/di'
-import { z } from 'zod'
-import { makeModel } from '../../core/model'
+import { createClient } from "@libsql/client";
+import { localPath } from "../../core/paths";
+import { Agent } from "@mastra/core/agent";
+import { createTool } from "@mastra/core/tools";
+import { RequestContext } from "@mastra/core/di";
+import { z } from "zod";
+import { makeModel } from "../../core/model";
 
 // --- Tool disponibili sulla piattaforma ---
 const weatherTool = createTool({
-  id: 'get-weather',
-  description: 'Ottiene il meteo attuale per una citta',
+  id: "get-weather",
+  description: "Ottiene il meteo attuale per una citta",
   inputSchema: z.object({ city: z.string() }),
   outputSchema: z.object({ report: z.string() }),
   execute: async ({ city }) => {
-    const r = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=3&lang=it`)
-    return { report: await r.text() }
+    const r = await fetch(
+      `https://wttr.in/${encodeURIComponent(city)}?format=3&lang=it`,
+    );
+    return { report: await r.text() };
   },
-})
-const TOOL_REGISTRY: Record<string, any> = { weather: weatherTool }
+});
+const TOOL_REGISTRY: Record<string, any> = { weather: weatherTool };
 
 // --- Forma di una config agente (validata quando la leggiamo dal DB) ---
 const AgentConfig = z.object({
@@ -38,11 +40,13 @@ const AgentConfig = z.object({
   modelId: z.string(),
   tools: z.array(z.string()),
   istruzioni: z.string(),
-})
-type AgentConfig = z.infer<typeof AgentConfig>
+});
+type AgentConfig = z.infer<typeof AgentConfig>;
 
 // --- Strato di accesso al DB (il "repository" degli agenti) ---
-const db = createClient({ url: 'file:' + localPath(import.meta.url, 'platform.db') })
+const db = createClient({
+  url: "file:" + localPath(import.meta.url, "platform.db"),
+});
 
 async function ensureSchema() {
   await db.execute(
@@ -50,7 +54,7 @@ async function ensureSchema() {
        id     TEXT PRIMARY KEY,
        config TEXT NOT NULL
      )`,
-  )
+  );
 }
 
 async function saveAgent(id: string, config: AgentConfig) {
@@ -58,71 +62,78 @@ async function saveAgent(id: string, config: AgentConfig) {
     sql: `INSERT INTO agents (id, config) VALUES (?, ?)
           ON CONFLICT(id) DO UPDATE SET config = excluded.config`,
     args: [id, JSON.stringify(config)],
-  })
+  });
 }
 
 async function loadAgent(id: string): Promise<AgentConfig> {
-  const res = await db.execute({ sql: `SELECT config FROM agents WHERE id = ?`, args: [id] })
-  if (res.rows.length === 0) throw new Error(`Agente non trovato nel DB: ${id}`)
+  const res = await db.execute({
+    sql: `SELECT config FROM agents WHERE id = ?`,
+    args: [id],
+  });
+  if (res.rows.length === 0)
+    throw new Error(`Agente non trovato nel DB: ${id}`);
   // Validiamo cio' che arriva dal DB con zod: mai fidarsi dei dati grezzi.
-  return AgentConfig.parse(JSON.parse(res.rows[0].config as string))
+  return AgentConfig.parse(JSON.parse(res.rows[0].config as string));
 }
 
 async function listAgents(): Promise<string[]> {
-  const res = await db.execute(`SELECT id FROM agents ORDER BY id`)
-  return res.rows.map((r) => r.id as string)
+  const res = await db.execute(`SELECT id FROM agents ORDER BY id`);
+  return res.rows.map((r) => r.id as string);
 }
 
-// --- UN SOLO agente template, configurato dai dati del DB via RequestContext ---
 const platformAgent = new Agent({
-  id: 'platform-agent',
-  name: ({ requestContext }) => requestContext.get('nome'),
-  instructions: ({ requestContext }) => requestContext.get('istruzioni'),
-  model: ({ requestContext }) => makeModel(requestContext.get('modelId')),
+  id: "platform-agent",
+  name: "Platform Agent",
+  instructions: ({ requestContext }) => requestContext.get("istruzioni"),
+  model: ({ requestContext }) => makeModel(requestContext.get("modelId")),
   tools: ({ requestContext }) => {
-    const abilitati: string[] = requestContext.get('tools') ?? []
-    return Object.fromEntries(abilitati.map((k) => [k, TOOL_REGISTRY[k]]))
+    const abilitati: string[] = requestContext.get("tools") ?? [];
+    return Object.fromEntries(abilitati.map((k) => [k, TOOL_REGISTRY[k]]));
   },
-})
+});
 
 async function chat(agentId: string, messaggio: string) {
-  const cfg = await loadAgent(agentId) // <-- caricato dal DATABASE
-  const rc = new RequestContext()
-  rc.set('nome', cfg.nome)
-  rc.set('istruzioni', cfg.istruzioni)
-  rc.set('modelId', cfg.modelId)
-  rc.set('tools', cfg.tools)
-  return platformAgent.generate(messaggio, { requestContext: rc })
+  const cfg = await loadAgent(agentId); // <-- caricato dal DATABASE
+  const rc = new RequestContext();
+  rc.set("nome", cfg.nome);
+  rc.set("istruzioni", cfg.istruzioni);
+  rc.set("modelId", cfg.modelId);
+  rc.set("tools", cfg.tools);
+  return platformAgent.generate(messaggio, { requestContext: rc });
 }
 
 async function main() {
-  await ensureSchema()
+  await ensureSchema();
 
   // Simuliamo cio' che farebbe la UI: creare/aggiornare agenti nel DB.
-  await saveAgent('concierge', {
-    nome: 'Concierge Viaggi',
-    modelId: 'llama-3.3-70b-versatile',
-    tools: ['weather'],
-    istruzioni: 'Sei un concierge di viaggio. Usa il meteo per i consigli. Rispondi in italiano.',
-  })
-  await saveAgent('poeta', {
-    nome: 'Poeta',
-    modelId: 'llama-3.1-8b-instant',
+  await saveAgent("concierge", {
+    nome: "Concierge Viaggi",
+    modelId: "llama-3.3-70b-versatile",
+    tools: ["weather"],
+    istruzioni:
+      "Sei un concierge di viaggio. Usa il meteo per i consigli. Rispondi in italiano.",
+  });
+  await saveAgent("poeta", {
+    nome: "Poeta",
+    modelId: "llama-3.1-8b-instant",
     tools: [],
-    istruzioni: 'Sei un poeta. Rispondi sempre con una breve poesia in italiano.',
-  })
+    istruzioni:
+      "Sei un poeta. Rispondi sempre con una breve poesia in italiano.",
+  });
 
-  console.log('Agenti presenti nel DB:', await listAgents())
+  console.log("Agenti presenti nel DB:", await listAgents());
 
-  const r1 = await chat('concierge', 'Che tempo fa a Firenze? Come mi vesto?')
-  console.log('\n[Concierge Viaggi] (dal DB)')
-  console.log(r1.text)
+  const r1 = await chat("concierge", "Che tempo fa a Firenze? Come mi vesto?");
+  console.log("\n[Concierge Viaggi] (dal DB)");
+  console.log(r1.text);
 
-  const r2 = await chat('poeta', 'Scrivimi qualcosa sul mare.')
-  console.log('\n[Poeta] (dal DB)')
-  console.log(r2.text)
+  const r2 = await chat("poeta", "Scrivimi qualcosa sul mare.");
+  console.log("\n[Poeta] (dal DB)");
+  console.log(r2.text);
 
-  console.log('\nLe config vivono su platform.db: rilancia e verranno ricaricate dal DB.')
+  console.log(
+    "\nLe config vivono su platform.db: rilancia e verranno ricaricate dal DB.",
+  );
 }
 
-main()
+main();
