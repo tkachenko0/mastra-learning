@@ -12,7 +12,7 @@
  * per mostrare il concetto in modo trasparente e senza dipendenze extra.
  *
  * Avvio:  npm run 07     (resta in ascolto su http://localhost:4112)
- * Prova:  curl -s localhost:4111/chat -d '{"message":"Ciao, chi sei?"}'
+ * Prova:  curl -s localhost:4112/chat -d '{"message":"Ciao, chi sei?"}'
  */
 import { createServer } from "node:http";
 import { Agent } from "@mastra/core/agent";
@@ -47,8 +47,8 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(4112, () => {
-  console.log("Server in ascolto su http://localhost:4111");
+  console.log("Server in ascolto su http://localhost:4112");
   console.log(
-    'Prova:  curl -s localhost:4111/chat -d \'{"message":"Ciao, chi sei?"}\'',
+    'Prova:  curl -s localhost:4112/chat -d \'{"message":"Ciao, chi sei?"}\'',
   );
 });

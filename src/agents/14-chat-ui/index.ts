@@ -118,5 +118,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(4112, () => {
-  console.log("Chat UI su http://localhost:4111  (apri nel browser)");
+  console.log("Chat UI su http://localhost:4112  (apri nel browser)");
 });
