@@ -11,18 +11,19 @@
  * `mastra dev` (server + endpoint automatici) e un frontend Next.js con
  * assistant-ui o l'hook useChat del Vercel AI SDK (vedi note nel README).
  *
- * Avvio:  npm run 14   poi apri http://localhost:4111 nel browser
+ * Avvio:  npm run 14   poi apri http://localhost:4112 nel browser
  */
-import { createServer } from 'node:http'
-import { Agent } from '@mastra/core/agent'
-import { model } from '../../core/model'
+import { createServer } from "node:http";
+import { Agent } from "@mastra/core/agent";
+import { model } from "../../core/model";
 
 const agent = new Agent({
-  id: 'assistente-chat',
-  name: 'Assistente Chat',
-  instructions: 'Sei un assistente cordiale. Rispondi in italiano, in modo chiaro.',
+  id: "assistente-chat",
+  name: "Assistente Chat",
+  instructions:
+    "Sei un assistente cordiale. Rispondi in italiano, in modo chiaro.",
   model,
-})
+});
 
 const PAGE = `<!doctype html>
 <html lang="it">
@@ -86,36 +87,36 @@ const PAGE = `<!doctype html>
     })
   </script>
 </body>
-</html>`
+</html>`;
 
 const server = createServer(async (req, res) => {
   // Pagina della chat
-  if (req.method === 'GET' && req.url === '/') {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-    res.end(PAGE)
-    return
+  if (req.method === "GET" && req.url === "/") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(PAGE);
+    return;
   }
 
   // Endpoint di chat in streaming
-  if (req.method === 'POST' && req.url === '/chat') {
-    let body = ''
-    for await (const chunk of req) body += chunk
-    const { message } = JSON.parse(body || '{}')
+  if (req.method === "POST" && req.url === "/chat") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const { message } = JSON.parse(body || "{}");
 
-    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
+    res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
     // agent.stream() restituisce un textStream su cui iteriamo.
-    const result = await agent.stream(message ?? '')
+    const result = await agent.stream(message ?? "");
     for await (const chunk of result.textStream) {
-      res.write(chunk) // ogni pezzo di testo parte subito verso il browser
+      res.write(chunk); // ogni pezzo di testo parte subito verso il browser
     }
-    res.end()
-    return
+    res.end();
+    return;
   }
 
-  res.writeHead(404)
-  res.end('Not found')
-})
+  res.writeHead(404);
+  res.end("Not found");
+});
 
-server.listen(4111, () => {
-  console.log('Chat UI su http://localhost:4111  (apri nel browser)')
-})
+server.listen(4112, () => {
+  console.log("Chat UI su http://localhost:4111  (apri nel browser)");
+});

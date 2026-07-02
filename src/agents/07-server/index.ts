@@ -11,12 +11,12 @@
  * Vercel AI SDK (hook useChat) o assistant-ui. Qui usiamo http "nudo" solo
  * per mostrare il concetto in modo trasparente e senza dipendenze extra.
  *
- * Avvio:  npm run 07     (resta in ascolto su http://localhost:4111)
+ * Avvio:  npm run 07     (resta in ascolto su http://localhost:4112)
  * Prova:  curl -s localhost:4111/chat -d '{"message":"Ciao, chi sei?"}'
  */
 import { createServer } from "node:http";
 import { Agent } from "@mastra/core/agent";
-import { model } from '../../core/model';
+import { model } from "../../core/model";
 
 const agent = new Agent({
   id: "assistente-web",
@@ -27,7 +27,6 @@ const agent = new Agent({
 
 const server = createServer(async (req, res) => {
   if (req.method === "POST" && req.url === "/chat") {
-    // Leggiamo il corpo della richiesta.
     let body = "";
     for await (const chunk of req) body += chunk;
     try {
