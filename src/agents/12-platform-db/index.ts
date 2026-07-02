@@ -130,10 +130,6 @@ async function main() {
   const r2 = await chat("poeta", "Scrivimi qualcosa sul mare.");
   console.log("\n[Poeta] (dal DB)");
   console.log(r2.text);
-
-  console.log(
-    "\nLe config vivono su platform.db: rilancia e verranno ricaricate dal DB.",
-  );
 }
 
 main();
